@@ -1,6 +1,7 @@
 # Learnbypnx
 
 **Discover Skills. Master Knowledge. Build Your Future.**
+Live: https://learnbypnx.vercel.app/
 
 Learnbypnx is a global learning, practice, examination, and career ecosystem designed with a calm editorial aesthetic, Level 0–9 mastery paths across 22 domains, interactive simulations, sandboxed code/SQL execution, and verified regional & global career blueprints.
 
