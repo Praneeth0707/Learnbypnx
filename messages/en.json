@@ -1,0 +1,44 @@
+{
+  "brand": {
+    "name": "Learnbypnx",
+    "tagline": "Discover Skills. Master Knowledge. Build Your Future.",
+    "eyebrow": "START WITH THE BASICS"
+  },
+  "nav": {
+    "home": "Home",
+    "paths": "Learning paths",
+    "practice": "Practice",
+    "careers": "Careers",
+    "progress": "My progress",
+    "signIn": "Sign in with Gmail",
+    "signOut": "Sign out",
+    "guestMode": "Guest Mode"
+  },
+  "home": {
+    "heroTitle": "Choose a learning path",
+    "heroSubtitle": "Structured zero-to-mastery curricula across 22 global domains, interactive labs, verified career blueprints, and adaptive practice.",
+    "searchPlaceholder": "Search skills, lessons, career guides, or press Ctrl+K...",
+    "quickResume": "Pick up where you left off",
+    "exploreAll": "Explore all 22 domains",
+    "startLearning": "Start learning"
+  },
+  "labels": {
+    "aiUnreviewed": "AI-generated, not yet human-reviewed",
+    "humanReviewed": "Human-reviewed & published",
+    "notYetVerified": "Not yet verified",
+    "serviceNotConfigured": "Service not configured — see setup instructions",
+    "verifiedSource": "Verified source",
+    "verifiedOn": "Verified on",
+    "lessons": "lessons",
+    "learnThisFirst": "Learn this first",
+    "iAlreadyKnowThis": "I already know this",
+    "studyOnlyThis": "Study Only This"
+  },
+  "footer": {
+    "about": "About",
+    "contact": "Contact",
+    "admin": "Reviewer CMS",
+    "certificates": "Certificates",
+    "integrityNote": "Every company and exam datum displays its verified source URL and verification date; unverified fields are explicitly labeled."
+  }
+}
