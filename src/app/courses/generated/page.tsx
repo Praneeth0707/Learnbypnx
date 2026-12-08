@@ -114,7 +114,7 @@ function GeneratedCourseContent() {
       {!course.llmConfigured && (
         <div className="mt-6">
           <ServiceNoticeBanner
-            serviceName="External LLM Key (OPENAI_API_KEY / GEMINI_API_KEY)"
+            serviceName="External LLM Key (OPENROUTER_API_KEY / OPENAI_API_KEY)"
             detail="No external LLM API key is configured in the environment. Showing a structured local curriculum scaffold with exercises, projects, and completion tracking."
           />
         </div>

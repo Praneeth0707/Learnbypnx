@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { extractJsonObject, isLlmConfigured, requestLlmChat } from '@/lib/llm';
 import type { GeneratedCourse } from '@/lib/types';
+
+interface LlmCoursePayload {
+  description?: string;
+  learningObjectives?: string[];
+  prerequisites?: string[];
+  estimatedSequence?: string[];
+  estimatedHours?: number;
+  modules?: GeneratedCourse['modules'];
+  practiceQuestions?: GeneratedCourse['practiceQuestions'];
+  projects?: GeneratedCourse['projects'];
+}
 
 function extractSubjectTitle(prompt: string): string {
   const cleaned = prompt
@@ -191,46 +203,97 @@ export async function POST(req: NextRequest) {
     }
 
     const course = buildStructuredCourse(prompt, body.attachmentName, body.attachmentExcerpt);
-    const hasOpenAi = Boolean(process.env.OPENAI_API_KEY);
-    const hasGemini = Boolean(process.env.GEMINI_API_KEY);
-    const llmConfigured = hasOpenAi || hasGemini;
+    const llmConfigured = isLlmConfigured();
 
-    if (hasOpenAi && process.env.OPENAI_API_KEY) {
-      try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'You are the LEARN BY PNX Course Architect. Return a crisp 2-sentence course overview tailored to the learner prompt. Never invent company vacancies or official exam dates.',
-              },
-              {
-                role: 'user',
-                content: `Course goal: ${prompt}${body.attachmentExcerpt ? `\nContext: ${body.attachmentExcerpt.slice(0, 400)}` : ''}`,
-              },
-            ],
-            max_tokens: 180,
-          }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const summary = data.choices?.[0]?.message?.content?.trim();
-          if (summary) {
-            course.description = summary;
-            course.llmConfigured = true;
-          }
+    if (llmConfigured) {
+      const llmResult = await requestLlmChat({
+        systemPrompt: [
+          'You are the LEARN BY PNX Curriculum Architect.',
+          'Generate an original, practical structured course as ONE valid JSON object with NO markdown commentary outside JSON.',
+          'Schema:',
+          '{"description":"string","learningObjectives":["string"],"prerequisites":["string"],"estimatedSequence":["string"],"estimatedHours":18,"modules":[{"id":"mod-1","title":"string","chapters":[{"id":"ch-1-1","title":"string","topics":[{"id":"top-1-1-1","title":"string","subtopics":["string"],"lessonContent":"detailed explanation","example":"worked example","exercisePrompt":"string","exerciseSolution":"string"}]}]}],"practiceQuestions":[{"id":"gc-q1","prompt":"string","options":["a","b","c","d"],"correctAnswer":"exact option","explanation":"string"}],"projects":[{"title":"string","objective":"string","deliverables":["string"]}]}',
+          'Never invent company vacancies, salary figures, or official exam dates.',
+        ].join(' '),
+        userPrompt: `Learner request: ${prompt}${body.attachmentExcerpt ? `\nUploaded notes excerpt:\n${body.attachmentExcerpt.slice(0, 800)}` : ''}\nProvide 2-3 modules, clear beginner-to-advanced lessons, 3 MCQs, and 1 capstone project.`,
+        maxTokens: 2800,
+        timeoutMs: 14000,
+      });
+
+      const parsed = extractJsonObject<LlmCoursePayload>(llmResult.content);
+      if (parsed) {
+        if (typeof parsed.description === 'string' && parsed.description.trim()) {
+          course.description = parsed.description.trim();
         }
-      } catch {
-        // Keep structured course fallback while accurately reporting llmConfigured
+        if (Array.isArray(parsed.learningObjectives) && parsed.learningObjectives.length > 0) {
+          course.learningObjectives = parsed.learningObjectives.map(String);
+        }
+        if (Array.isArray(parsed.prerequisites) && parsed.prerequisites.length > 0) {
+          course.prerequisites = parsed.prerequisites.map(String);
+        }
+        if (Array.isArray(parsed.estimatedSequence) && parsed.estimatedSequence.length > 0) {
+          course.estimatedSequence = parsed.estimatedSequence.map(String);
+        }
+        if (typeof parsed.estimatedHours === 'number' && parsed.estimatedHours > 0) {
+          course.estimatedHours = Math.round(parsed.estimatedHours);
+        }
+        if (
+          Array.isArray(parsed.modules) &&
+          parsed.modules.length > 0 &&
+          parsed.modules.every(
+            (m) =>
+              m &&
+              typeof m.title === 'string' &&
+              Array.isArray(m.chapters) &&
+              m.chapters.length > 0 &&
+              m.chapters.every((ch) => ch && Array.isArray(ch.topics) && ch.topics.length > 0),
+          )
+        ) {
+          course.modules = parsed.modules.map((mod, mIdx) => ({
+            id: mod.id || `mod-${mIdx + 1}`,
+            title: mod.title,
+            chapters: mod.chapters.map((ch, cIdx) => ({
+              id: ch.id || `ch-${mIdx + 1}-${cIdx + 1}`,
+              title: ch.title || `Chapter ${cIdx + 1}`,
+              topics: ch.topics.map((top, tIdx) => ({
+                id: top.id || `top-${mIdx + 1}-${cIdx + 1}-${tIdx + 1}`,
+                title: top.title || `Topic ${tIdx + 1}`,
+                subtopics: Array.isArray(top.subtopics) ? top.subtopics.map(String) : [],
+                lessonContent: String(top.lessonContent || ''),
+                example: top.example ? String(top.example) : undefined,
+                exercisePrompt: String(top.exercisePrompt || 'Summarize the key concept in your own words.'),
+                exerciseSolution: String(top.exerciseSolution || 'Review the worked example and verify edge cases.'),
+              })),
+            })),
+          }));
+        }
+        if (
+          Array.isArray(parsed.practiceQuestions) &&
+          parsed.practiceQuestions.length > 0 &&
+          parsed.practiceQuestions.every(
+            (q) => q && typeof q.prompt === 'string' && Array.isArray(q.options) && q.options.length >= 2,
+          )
+        ) {
+          course.practiceQuestions = parsed.practiceQuestions.map((q, qIdx) => ({
+            id: q.id || `gc-q${qIdx + 1}`,
+            prompt: q.prompt,
+            options: q.options.map(String),
+            correctAnswer: q.options.includes(q.correctAnswer) ? q.correctAnswer : q.options[0],
+            explanation: String(q.explanation || ''),
+          }));
+        }
+        if (
+          Array.isArray(parsed.projects) &&
+          parsed.projects.length > 0 &&
+          parsed.projects.every((p) => p && typeof p.title === 'string')
+        ) {
+          course.projects = parsed.projects.map((p) => ({
+            title: p.title,
+            objective: String(p.objective || ''),
+            deliverables: Array.isArray(p.deliverables) ? p.deliverables.map(String) : [],
+          }));
+        }
       }
+      course.llmConfigured = true;
     }
 
     // Persist generated course outline into existing Supabase `skills` table if configured

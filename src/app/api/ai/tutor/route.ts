@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALL_SKILL_ROADMAPS, getLessonData } from '@/data/curriculum';
 import { TEXTBOOK_CHAPTERS } from '@/data/chapters';
+import { isLlmConfigured, requestLlmChat } from '@/lib/llm';
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,39 +26,15 @@ export async function POST(req: NextRequest) {
       'Factual Integrity Policy: LEARN BY PNX never fabricates exam dates, cutoffs, or salary bands.',
     ];
 
-    const hasLlm = Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
-    let generatedGuidance = '';
-
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'You are the Learnbypnx Grounded Tutor. Answer concisely using first principles. Never invent company salaries, exam dates, or cutoffs.',
-              },
-              { role: 'user', content: `Skill context: ${roadmap.title}\nQuestion: ${question}` },
-            ],
-            max_tokens: 300,
-          }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          generatedGuidance = data.choices?.[0]?.message?.content?.trim() || '';
-        }
-      } catch {
-        generatedGuidance = '';
-      }
-    }
+    const hasLlm = isLlmConfigured();
+    const llmResult = await requestLlmChat({
+      systemPrompt:
+        'You are the LEARN BY PNX Grounded Tutor. Answer clearly and practically from first principles with step-by-step reasoning and one concrete example. Never invent company salaries, exam dates, or cutoffs.',
+      userPrompt: `Skill context: ${roadmap.title}\nQuestion: ${question}`,
+      maxTokens: 1200,
+      timeoutMs: 12000,
+    });
+    let generatedGuidance = llmResult.content || '';
 
     if (!generatedGuidance) {
       generatedGuidance = `Guided walkthrough for "${question}" in ${roadmap.title}: Start from the core foundation (${anchorLesson?.sections[1]?.content ?? 'define inputs, check preconditions, trace one small example step by step'}), then test boundary cases in the Playground or Practice Arena.`;

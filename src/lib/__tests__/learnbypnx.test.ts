@@ -19,6 +19,7 @@ import {
 } from '@/lib/quality-checks';
 import { searchPlatformContent } from '@/lib/search';
 import { stripLightweightTypeScript } from '@/lib/sandbox';
+import { extractJsonObject, isLlmConfigured } from '@/lib/llm';
 import { DEFAULT_LEARNER_STATE, mergeGuestAndRemoteState } from '@/lib/storage';
 
 describe('LEARN BY PNX Textbook, Taxonomy & Integrity Suite', () => {
@@ -133,5 +134,14 @@ describe('LEARN BY PNX Textbook, Taxonomy & Integrity Suite', () => {
     });
     expect(merged.completedLessons).toHaveLength(2);
     expect(merged.bookmarkedLessons).toContain('sql-data-modeling/sql-joins');
+  });
+
+  it('extracts JSON cleanly from LLM markdown fences and detects OpenRouter configuration', () => {
+    const parsed = extractJsonObject<{ description: string; estimatedHours: number }>(
+      '```json\n{"description":"Structured SQL track","estimatedHours":12}\n```',
+    );
+    expect(parsed).toEqual({ description: 'Structured SQL track', estimatedHours: 12 });
+    expect(extractJsonObject('not valid json')).toBeNull();
+    expect(typeof isLlmConfigured()).toBe('boolean');
   });
 });

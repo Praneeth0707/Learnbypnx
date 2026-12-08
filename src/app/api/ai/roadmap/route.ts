@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { buildCustomAiRoadmap } from '@/data/curriculum';
+import { isLlmConfigured, requestLlmChat } from '@/lib/llm';
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,37 +12,18 @@ export async function POST(req: NextRequest) {
     }
 
     const roadmap = buildCustomAiRoadmap(topic);
-    const hasLlm = Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
+    const hasLlm = isLlmConfigured();
 
-    if (hasLlm && process.env.OPENAI_API_KEY) {
-      try {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'Return a concise 1-sentence learning objective for the requested topic. Never invent exam dates or company salaries.',
-              },
-              { role: 'user', content: `Topic: ${topic}` },
-            ],
-            max_tokens: 120,
-          }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const summary = data.choices?.[0]?.message?.content?.trim();
-          if (summary) roadmap.summary = summary;
-        }
-      } catch {
-        // Fallback smoothly to deterministic template while keeping honest AI label
+    if (hasLlm) {
+      const llmResult = await requestLlmChat({
+        systemPrompt:
+          'Return a concise 1-sentence learning objective for the requested topic. Never invent exam dates or company salaries.',
+        userPrompt: `Topic: ${topic}`,
+        maxTokens: 900,
+        timeoutMs: 8000,
+      });
+      if (llmResult.content) {
+        roadmap.summary = llmResult.content;
       }
     }
 

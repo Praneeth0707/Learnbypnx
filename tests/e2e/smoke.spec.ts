@@ -34,7 +34,7 @@ test.describe('LEARN BY PNX GeeksforGeeks-Style Redesign E2E Suite', () => {
     await expect(aiInput).toBeVisible();
     await aiInput.fill('Teach me SQL with practical projects');
     await page.getByRole('button', { name: 'Generate' }).click();
-    await expect(page).toHaveURL(/\/courses\/generated/);
+    await expect(page).toHaveURL(/\/courses\/generated/, { timeout: 15000 });
     await expect(page.getByRole('heading', { name: /SQL.*Complete Structured Course/i })).toBeVisible();
 
     // Verify saved course appears in Student Dashboard
