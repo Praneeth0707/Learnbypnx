@@ -1,33 +1,55 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
-import { buildCustomAiRoadmap, getLessonData } from '@/data/curriculum';
+import { ALL_SKILL_ROADMAPS, buildCustomAiRoadmap, getLessonData } from '@/data/curriculum';
+import { TEXTBOOK_CHAPTERS } from '@/data/chapters';
+import { DOMAINS } from '@/data/domains';
+import { EXAM_MODES, PRACTICE_QUESTIONS } from '@/data/practice';
+import { TOOLS_CATALOG } from '@/data/tools';
 import { canTransitionContentStatus, runLessonQualityChecks } from '@/lib/quality-checks';
 import type { ContentStatus, LessonData } from '@/lib/types';
 
 const WORKFLOW_STATUSES: ContentStatus[] = [
   'planned',
-  'draft',
-  'in_review',
+  'outline_ready',
+  'drafting',
+  'content_completed',
+  'technical_review',
+  'educational_review',
   'published',
-  'needs_revision',
-  'archived',
+  'needs_updating',
 ];
 
 export default function AdminCmsPage() {
   const [role, setRole] = useState<'admin' | 'editor' | 'reviewer'>('reviewer');
   const initialDraft = useMemo(() => {
     const rm = buildCustomAiRoadmap('Quantum Error Correction');
-    const lesson = getLessonData(rm.slug, rm.levels[0].lessons[0].slug)!;
-    return lesson;
+    return getLessonData(rm.slug, rm.levels[0].lessons[0].slug)!;
   }, []);
 
   const [items, setItems] = useState<LessonData[]>([
     initialDraft,
-    getLessonData('python-foundations', 'm01-history')!,
+    ...TEXTBOOK_CHAPTERS.slice(0, 4),
   ]);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  const coverageStats = useMemo(() => {
+    const totalTopics = ALL_SKILL_ROADMAPS.reduce((acc, s) => acc + s.totalLessons, 0);
+    const publishedChapters = TEXTBOOK_CHAPTERS.filter((c) => c.status === 'published').length;
+    const missingContent = Math.max(0, totalTopics - publishedChapters);
+    return {
+      plannedCategories: DOMAINS.length,
+      plannedSkills: ALL_SKILL_ROADMAPS.length,
+      totalTopics,
+      publishedChapters,
+      outlineReadyCount: missingContent,
+      practiceQuestions: PRACTICE_QUESTIONS.length,
+      examsAvailable: EXAM_MODES.length,
+      toolsCataloged: TOOLS_CATALOG.length,
+    };
+  }, []);
 
   const handleStatusChange = (slug: string, nextStatus: ContentStatus) => {
     setActionMessage(null);
@@ -36,12 +58,12 @@ export default function AdminCmsPage() {
         if (item.slug !== slug) return item;
         const reviewerName =
           nextStatus === 'published' && role !== 'editor'
-            ? item.humanReviewedBy ?? `Learnbypnx ${role.toUpperCase()}`
+            ? item.humanReviewedBy ?? `LEARN BY PNX ${role.toUpperCase()}`
             : item.humanReviewedBy;
 
-        const gate = canTransitionContentStatus(role, nextStatus, reviewerName);
+        const gate = canTransitionContentStatus(role, nextStatus, reviewerName, item);
         if (!gate.allowed) {
-          setActionMessage(gate.reason ?? 'Transition blocked.');
+          setActionMessage(gate.reason ?? 'Transition blocked by quality gate.');
           return item;
         }
         setActionMessage(`Updated "${item.title}" to status "${nextStatus}".`);
@@ -60,10 +82,10 @@ export default function AdminCmsPage() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">ROLE-BASED EDITORIAL CMS</p>
-          <h1 className="headline-hero mt-2">Curriculum Review & Quality Gate</h1>
+          <p className="eyebrow">ADMINISTRATION & EDITORIAL CMS</p>
+          <h1 className="headline-hero mt-2">Content Coverage & Publishing Quality Gate</h1>
           <p className="mt-2 text-[var(--text-muted)]">
-            AI-generated drafts remain visibly labeled until a Reviewer or Admin runs automated quality checks and promotes them to <code>published</code>.
+            Tracks real authored textbook chapters separately from syllabus outlines. Topics cannot be promoted to <code>content_completed</code> or <code>published</code> without passing the depth, exercise, and human review checks.
           </p>
         </div>
 
@@ -83,6 +105,37 @@ export default function AdminCmsPage() {
           </select>
         </div>
       </div>
+
+      {/* Content Coverage Dashboard */}
+      <section aria-label="Content coverage metrics" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="editorial-card p-4">
+          <p className="eyebrow">PLANNED DOMAINS / SKILLS</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {coverageStats.plannedCategories} / {coverageStats.plannedSkills}
+          </p>
+        </div>
+        <div className="editorial-card p-4">
+          <p className="eyebrow">PUBLISHED TEXTBOOK CHAPTERS</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--accent)]">
+            {coverageStats.publishedChapters}
+          </p>
+        </div>
+        <div className="editorial-card p-4">
+          <p className="eyebrow">OUTLINE READY / MISSING TEXT</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {coverageStats.outlineReadyCount.toLocaleString()}
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Out of {coverageStats.totalTopics.toLocaleString()} planned syllabus topics
+          </p>
+        </div>
+        <div className="editorial-card p-4">
+          <p className="eyebrow">PRACTICE / EXAMS / TOOLS</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {coverageStats.practiceQuestions} / {coverageStats.examsAvailable} / {coverageStats.toolsCataloged}
+          </p>
+        </div>
+      </section>
 
       {actionMessage && (
         <div
@@ -115,8 +168,18 @@ export default function AdminCmsPage() {
                         AI-generated, not yet human-reviewed
                       </span>
                     )}
+                    <span className="text-xs text-[var(--text-muted)]">
+                      • {report.wordCount.toLocaleString()} words
+                    </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-semibold">{item.title}</h2>
+                  <h2 className="mt-2 text-lg font-semibold">
+                    <Link
+                      href={`/learn/${item.skillSlug}/${item.slug}`}
+                      className="hover:text-[var(--accent)] hover:underline"
+                    >
+                      {item.title}
+                    </Link>
+                  </h2>
                   <p className="text-xs text-[var(--text-muted)]">
                     Skill: {item.skillSlug} • {item.sections.length} sections
                   </p>
@@ -140,7 +203,7 @@ export default function AdminCmsPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {report.checks.map((chk) => (
                   <div
                     key={chk.label}
@@ -148,11 +211,11 @@ export default function AdminCmsPage() {
                   >
                     <div className="flex items-center gap-1.5 font-semibold">
                       {chk.ok ? (
-                        <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-red-600" />
+                        <XCircle className="h-4 w-4 shrink-0 text-red-600" />
                       )}
-                      {chk.label}
+                      <span>{chk.label}</span>
                     </div>
                     <p className="mt-1 text-[var(--text-muted)]">{chk.detail}</p>
                   </div>

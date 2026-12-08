@@ -2,40 +2,18 @@ export type AccentTone = 'green' | 'blue' | 'sand';
 
 export type ContentStatus =
   | 'planned'
+  | 'outline_ready'
+  | 'drafting'
   | 'draft'
+  | 'content_completed'
   | 'in_review'
+  | 'technical_review'
+  | 'educational_review'
+  | 'practice_validated'
   | 'published'
+  | 'needs_updating'
   | 'needs_revision'
   | 'archived';
-
-export type ExplanationMode =
-  | 'simple_intuition'
-  | 'everyday_analogy'
-  | 'formal_definition'
-  | 'visual_diagram'
-  | 'step_by_step'
-  | 'worked_example'
-  | 'code_implementation'
-  | 'common_mistakes'
-  | 'exam_shortcuts'
-  | 'interview_framing'
-  | 'real_world_case'
-  | 'socratic_questions';
-
-export const EXPLANATION_MODE_LABELS: Record<ExplanationMode, string> = {
-  simple_intuition: '1. Simple Intuition',
-  everyday_analogy: '2. Everyday Analogy',
-  formal_definition: '3. Formal Definition',
-  visual_diagram: '4. Visual Diagram',
-  step_by_step: '5. Step-by-Step Breakdown',
-  worked_example: '6. Worked Example',
-  code_implementation: '7. Interactive Code / Tool',
-  common_mistakes: '8. Common Mistakes',
-  exam_shortcuts: '9. Exam Shortcuts',
-  interview_framing: '10. Interview Framing',
-  real_world_case: '11. Real-World Case Study',
-  socratic_questions: '12. Socratic Self-Check',
-};
 
 export interface DomainItem {
   slug: string;
@@ -56,13 +34,39 @@ export interface DomainItem {
   skills: string[];
 }
 
+export interface LessonExercise {
+  level: 'Basic' | 'Intermediate' | 'Advanced' | 'Expert';
+  prompt: string;
+  hint: string;
+  solution: string;
+}
+
+export interface LessonCodeBlock {
+  title: string;
+  language: 'javascript' | 'python' | 'sql' | 'bash' | 'json' | 'text';
+  code: string;
+  expectedOutput?: string;
+  runnable?: boolean;
+}
+
+export interface LessonTable {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
 export interface LessonSection {
-  number: number; // 1..30
+  number: number;
   id: string;
   title: string;
   content: string;
+  paragraphs?: string[];
   mermaidDiagram?: string;
+  diagramExplanation?: string;
   katexFormula?: string;
+  tables?: LessonTable[];
+  codeBlocks?: LessonCodeBlock[];
+  exercises?: LessonExercise[];
   codeSnippet?: {
     language: 'javascript' | 'python' | 'sql';
     starterCode: string;
@@ -73,17 +77,22 @@ export interface LessonSection {
 export interface LessonData {
   slug: string;
   skillSlug: string;
+  chapterGroup?: string;
   title: string;
   levelNumber: number; // 0..9
   levelLabel: string;
   orderInLevel: number;
   estimatedMinutes: number;
   status: ContentStatus;
+  isFullTextbookChapter?: boolean;
   aiGenerated: boolean;
   humanReviewedBy: string | null;
   humanReviewedAt: string | null;
+  learningObjectives?: string[];
+  prerequisitesList?: { title: string; href: string }[];
+  referencesList?: string[];
+  relatedLessons?: { title: string; href: string }[];
   summary: string;
-  modes: Record<ExplanationMode, string>;
   sections: LessonSection[];
 }
 
@@ -107,8 +116,29 @@ export interface SkillRoadmap {
       title: string;
       estimatedMinutes: number;
       status: ContentStatus;
+      isFullTextbookChapter?: boolean;
     }[];
   }[];
+}
+
+export interface ToolCatalogItem {
+  slug: string;
+  name: string;
+  category:
+    | 'Version Control & CI/CD'
+    | 'Cloud & Hosting'
+    | 'Data & AI Apps'
+    | 'Editors & IDEs'
+    | 'API & Testing'
+    | 'Databases & Infra'
+    | 'Design & 3D';
+  tagline: string;
+  skillSlug: string;
+  featuredChapterSlug?: string;
+  status: ContentStatus;
+  officialDocsUrl: string;
+  verifiedOn: string;
+  highlights: string[];
 }
 
 export type QuestionFormat =
@@ -153,7 +183,7 @@ export interface CompanyBlueprint {
   industry: string;
   hqLocation: string;
   indiaPresence: string;
-  compensationSummary: string; // Explicit "Not yet verified" if unverified
+  compensationSummary: string;
   eligibilityCutoff: string;
   backlogPolicy: string;
   selectionRounds: string[];
@@ -180,7 +210,14 @@ export interface CompetitiveExamItem {
 export interface CareerRoleGuide {
   slug: string;
   title: string;
-  sector: 'Technology' | 'Healthcare' | 'Trades & Skilled Craft' | 'Government & Public Service' | 'Commerce & Finance' | 'Education & Research' | 'Creative & Media';
+  sector:
+    | 'Technology'
+    | 'Healthcare'
+    | 'Trades & Skilled Craft'
+    | 'Government & Public Service'
+    | 'Commerce & Finance'
+    | 'Education & Research'
+    | 'Creative & Media';
   isTechnical: boolean;
   entryPathways: string[];
   dayInTheLife: string;
@@ -201,10 +238,77 @@ export interface ProjectPathway {
   rubric: { criterion: string; weight: number }[];
 }
 
+export interface ExamTopicBreakdown {
+  domainSlug: string;
+  correct: number;
+  total: number;
+}
+
+export interface GeneratedCourseTopic {
+  id: string;
+  title: string;
+  subtopics: string[];
+  lessonContent: string;
+  example?: string;
+  exercisePrompt: string;
+  exerciseSolution: string;
+}
+
+export interface GeneratedCourse {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  prompt: string;
+  attachmentName?: string;
+  learningObjectives: string[];
+  prerequisites: string[];
+  estimatedSequence: string[];
+  estimatedHours: number;
+  modules: {
+    id: string;
+    title: string;
+    chapters: {
+      id: string;
+      title: string;
+      topics: GeneratedCourseTopic[];
+    }[];
+  }[];
+  practiceQuestions: {
+    id: string;
+    prompt: string;
+    options: string[];
+    correctAnswer: string;
+    explanation: string;
+  }[];
+  assessment: {
+    title: string;
+    questionCount: number;
+    passingScorePct: number;
+  };
+  projects: {
+    title: string;
+    objective: string;
+    deliverables: string[];
+  }[];
+  completedTopics: string[];
+  llmConfigured: boolean;
+  aiLabel: string;
+  createdAt: string;
+}
+
 export interface LearnerProgressState {
-  completedLessons: string[]; // "skillSlug/lessonSlug"
-  overriddenPrerequisites: string[]; // "skillSlug"
+  completedLessons: string[];
+  bookmarkedLessons: string[];
+  overriddenPrerequisites: string[];
+  savedCourses: GeneratedCourse[];
   lastVisited: { skillSlug: string; lessonSlug: string; title: string; updatedAt: string } | null;
+  profileGoal?: {
+    targetRole: string;
+    dailyMinutes: number;
+    weeklyLessonsTarget: number;
+    streakDays: number;
+  };
   practiceStats: {
     attempted: number;
     correct: number;
@@ -216,9 +320,11 @@ export interface LearnerProgressState {
     title: string;
     score: number;
     total: number;
+    durationSec?: number;
+    topicBreakdown?: ExamTopicBreakdown[];
     completedAt: string;
   }[];
-  studyChecklistChecked: Record<string, boolean>; // "companySlug:itemId"
+  studyChecklistChecked: Record<string, boolean>;
   projectSubmissions: Record<string, { repoUrl: string; completedSteps: number[] }>;
   notes: {
     id: string;

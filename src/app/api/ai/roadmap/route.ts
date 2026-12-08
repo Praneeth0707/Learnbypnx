@@ -51,28 +51,40 @@ export async function POST(req: NextRequest) {
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (supabaseUrl && serviceKey) {
       try {
-        const admin = createClient(supabaseUrl, serviceKey);
-        const { data: domainRow } = await admin
-          .from('domains')
-          .select('id')
-          .limit(1)
-          .maybeSingle();
+        const admin = createClient(supabaseUrl, serviceKey, {
+          global: {
+            fetch: (input, init) =>
+              fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(1500) }),
+          },
+        });
+        const persistTask = (async () => {
+          const { data: domainRow } = await admin
+            .from('domains')
+            .select('id')
+            .limit(1)
+            .maybeSingle();
 
-        if (domainRow?.id) {
-          const { error } = await admin.from('skills').upsert(
-            {
-              domain_id: domainRow.id,
-              slug: roadmap.slug,
-              title: roadmap.title,
-              summary: roadmap.summary,
-              status: 'draft',
-              ai_generated: true,
-              human_reviewed_by: null,
-            },
-            { onConflict: 'slug' },
-          );
-          if (!error) persistedToSupabase = true;
-        }
+          if (domainRow?.id) {
+            const { error } = await admin.from('skills').upsert(
+              {
+                domain_id: domainRow.id,
+                slug: roadmap.slug,
+                title: roadmap.title,
+                summary: roadmap.summary,
+                status: 'draft',
+                ai_generated: true,
+                human_reviewed_by: null,
+              },
+              { onConflict: 'slug' },
+            );
+            return !error;
+          }
+          return false;
+        })();
+        persistedToSupabase = await Promise.race([
+          persistTask,
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
+        ]);
       } catch {
         persistedToSupabase = false;
       }

@@ -4,8 +4,16 @@ const STORAGE_KEY = 'learnbypnx_guest_state_v1';
 
 export const DEFAULT_LEARNER_STATE: LearnerProgressState = {
   completedLessons: [],
+  bookmarkedLessons: [],
   overriddenPrerequisites: [],
+  savedCourses: [],
   lastVisited: null,
+  profileGoal: {
+    targetRole: 'Full-Stack Software Engineer',
+    dailyMinutes: 45,
+    weeklyLessonsTarget: 5,
+    streakDays: 1,
+  },
   practiceStats: {
     attempted: 0,
     correct: 0,
@@ -68,10 +76,21 @@ export function mergeGuestAndRemoteState(
     ...(remote.overriddenPrerequisites ?? []),
     ...guest.overriddenPrerequisites,
   ]);
+  const bookmarkedSet = new Set([
+    ...(remote.bookmarkedLessons ?? []),
+    ...guest.bookmarkedLessons,
+  ]);
+  const courseMap = new Map((remote.savedCourses ?? []).map((c) => [c.id, c]));
+  for (const c of guest.savedCourses ?? []) {
+    courseMap.set(c.id, c);
+  }
   return {
     completedLessons: Array.from(completedSet),
+    bookmarkedLessons: Array.from(bookmarkedSet),
     overriddenPrerequisites: Array.from(overrideSet),
+    savedCourses: Array.from(courseMap.values()),
     lastVisited: guest.lastVisited ?? remote.lastVisited ?? null,
+    profileGoal: guest.profileGoal ?? remote.profileGoal ?? DEFAULT_LEARNER_STATE.profileGoal,
     practiceStats: {
       attempted: Math.max(guest.practiceStats.attempted, remote.practiceStats?.attempted ?? 0),
       correct: Math.max(guest.practiceStats.correct, remote.practiceStats?.correct ?? 0),

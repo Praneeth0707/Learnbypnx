@@ -1,12 +1,12 @@
 import type {
   AccentTone,
-  ExplanationMode,
   LessonData,
   LessonSection,
   SkillRoadmap,
 } from '@/lib/types';
 import { DOMAINS } from './domains';
 import { EXPANDED_TAXONOMY, LANGUAGE_33_MILESTONES, type TaxonomySkillEntry } from './taxonomy';
+import { TEXTBOOK_CHAPTERS, findTextbookChapter } from './chapters';
 
 export const LEVEL_DEFINITIONS: { level: number; label: string; description: string }[] = [
   {
@@ -646,7 +646,8 @@ function buildRoadmapFromTaxonomyEntry(entry: TaxonomySkillEntry): SkillRoadmap 
           slug: `m${String(m.order).padStart(2, '0')}-${m.slugPart}`,
           title: `Milestone ${m.order}: ${m.title}`,
           estimatedMinutes: 16 + lvl.level * 2,
-          status: 'published' as const,
+          status: 'outline_ready' as const,
+          isFullTextbookChapter: false,
         })),
       };
     });
@@ -659,9 +660,9 @@ function buildRoadmapFromTaxonomyEntry(entry: TaxonomySkillEntry): SkillRoadmap 
       accentTone: entry.accentTone,
       prerequisites: [],
       totalLessons: LANGUAGE_33_MILESTONES.length,
-      status: 'published',
+      status: 'outline_ready',
       aiGenerated: false,
-      humanReviewedBy: 'Learnbypnx Curriculum Board',
+      humanReviewedBy: 'LEARN BY PNX Curriculum Board',
       levels,
     };
   }
@@ -674,7 +675,8 @@ function buildRoadmapFromTaxonomyEntry(entry: TaxonomySkillEntry): SkillRoadmap 
       slug: `l${lvl.level}-${idx}-${entry.slug}`,
       title: `${entry.title}: ${lvl.label.split('—')[1]?.trim() ?? 'Unit'} (${idx}/3)`,
       estimatedMinutes: 15 + lvl.level * 2,
-      status: 'published' as const,
+      status: 'outline_ready' as const,
+      isFullTextbookChapter: false,
     })),
   }));
 
@@ -686,10 +688,41 @@ function buildRoadmapFromTaxonomyEntry(entry: TaxonomySkillEntry): SkillRoadmap 
     accentTone: entry.accentTone,
     prerequisites: [],
     totalLessons: 30,
-    status: 'published',
+    status: 'outline_ready',
     aiGenerated: false,
-    humanReviewedBy: 'Learnbypnx Curriculum Board',
+    humanReviewedBy: 'LEARN BY PNX Curriculum Board',
     levels,
+  };
+}
+
+function attachTextbookChapters(roadmap: SkillRoadmap): SkillRoadmap {
+  const chapters = TEXTBOOK_CHAPTERS.filter((c) => c.skillSlug === roadmap.slug);
+  if (chapters.length === 0) return roadmap;
+
+  const updatedLevels = roadmap.levels.map((lvl) => {
+    const matching = chapters.filter((c) => c.levelNumber === lvl.level);
+    if (matching.length === 0) return lvl;
+    const chapterEntries = matching.map((c) => ({
+      slug: c.slug,
+      title: c.title,
+      estimatedMinutes: c.estimatedMinutes,
+      status: c.status,
+      isFullTextbookChapter: true,
+    }));
+    const existingFiltered = lvl.lessons.filter(
+      (l) => !chapterEntries.some((ce) => ce.slug === l.slug),
+    );
+    return {
+      ...lvl,
+      lessons: [...chapterEntries, ...existingFiltered],
+    };
+  });
+
+  return {
+    ...roadmap,
+    status: 'published',
+    totalLessons: updatedLevels.reduce((acc, l) => acc + l.lessons.length, 0),
+    levels: updatedLevels,
   };
 }
 
@@ -713,7 +746,8 @@ export const ALL_SKILL_ROADMAPS: SkillRoadmap[] = (() => {
       }
     }
   }
-  return Array.from(map.values());
+  // 4. Attach authored textbook chapters cleanly
+  return Array.from(map.values()).map(attachTextbookChapters);
 })();
 
 export function getSkillRoadmap(skillSlug: string): SkillRoadmap | null {
@@ -759,6 +793,9 @@ export function buildCustomAiRoadmap(topic: string): SkillRoadmap {
 }
 
 export function getLessonData(skillSlug: string, lessonSlug: string): LessonData | null {
+  const authored = findTextbookChapter(skillSlug, lessonSlug);
+  if (authored) return authored;
+
   const isCustom = skillSlug.startsWith('custom-');
   const roadmap = isCustom
     ? buildCustomAiRoadmap(skillSlug.replace(/^custom-/, '').replace(/-/g, ' '))
@@ -780,6 +817,10 @@ export function getLessonData(skillSlug: string, lessonSlug: string): LessonData
     }
   }
 
+  // If the matched first lesson happens to be an authored textbook chapter, return it
+  const matchedAuthored = findTextbookChapter(roadmap.slug, matchedLesson.slug);
+  if (matchedAuthored) return matchedAuthored;
+
   const seed = CURATED_SKILL_SEEDS.find((s) => s.slug === skillSlug);
   const taxEntry = EXPANDED_TAXONOMY.find((e) => e.slug === skillSlug);
   const topicTitle = matchedLesson.title;
@@ -790,26 +831,11 @@ export function getLessonData(skillSlug: string, lessonSlug: string): LessonData
       ? `// Interactive exploration for ${topicTitle}\nconst topic = "${topicTitle}";\nconsole.log("Practicing:", topic);`
       : codeLang === 'sql'
         ? `-- Interactive exploration for ${topicTitle}\nSELECT name, domain, score FROM learners ORDER BY score DESC;`
-        : `# Interactive exploration for ${topicTitle}\nprint("Studying ${topicTitle} on Learnbypnx")`);
+        : `# Interactive exploration for ${topicTitle}\nprint("Studying ${topicTitle} on LEARN BY PNX")`);
   const mermaid =
     seed?.mermaid ??
     `flowchart LR\n  A["Zero Intuition"] --> B["Core Principles"]\n  B --> C["Guided Practice"]\n  C --> D["Real Application"]`;
   const formula = seed?.formula ?? `\\text{Mastery}(t) = 1 - e^{-k \\cdot t}`;
-
-  const modes: Record<ExplanationMode, string> = {
-    simple_intuition: `${topicTitle} boils down to breaking a complex task into predictable, repeatable pieces so you can reason about cause and effect without guesswork.`,
-    everyday_analogy: `Think of ${topicTitle} like organizing a kitchen station before cooking: every ingredient has a labeled container, a clear sequence, and a check so nothing burns.`,
-    formal_definition: `Formally, ${topicTitle} establishes invariant rules connecting inputs, state transitions, and verifiable outputs at ${matchedLevel.label}.`,
-    visual_diagram: `Follow the flow diagram in Section 8 to trace how data or decisions move step by step from initial state to verified result.`,
-    step_by_step: `1) Define the goal and constraints. 2) Identify the smallest working unit. 3) Apply the core rule. 4) Verify edge cases before scaling.`,
-    worked_example: `Start with a minimal valid input, trace every intermediate value explicitly on paper, and confirm the output matches expectations.`,
-    code_implementation: `Run and modify the interactive ${codeLang.toUpperCase()} sandbox in Section 14 directly inside your browser—zero external setup required.`,
-    common_mistakes: `Learners often skip validating boundary inputs (empty, zero, negative, or missing values) and assume the happy path always holds.`,
-    exam_shortcuts: `In timed exams, eliminate options that violate conservation laws, units, or boundary checks before doing full calculation.`,
-    interview_framing: `Explain the intuition in two sentences first, state one concrete trade-off, and then walk through an example clearly.`,
-    real_world_case: `Teams across engineering, clinics, finance, and public administration rely on ${topicTitle} daily to keep operations auditable and consistent.`,
-    socratic_questions: `Ask yourself: What breaks if an assumption fails? How would I explain this in plain language to a 10th-grade student?`,
-  };
 
   const sections: LessonSection[] = THIRTY_SECTION_TITLES.map((secTitle, index) => {
     const number = index + 1;
@@ -844,11 +870,11 @@ export function getLessonData(skillSlug: string, lessonSlug: string): LessonData
     orderInLevel,
     estimatedMinutes: matchedLesson.estimatedMinutes,
     status: matchedLesson.status,
+    isFullTextbookChapter: false,
     aiGenerated,
     humanReviewedBy,
-    humanReviewedAt: humanReviewedBy ? '2026-12-07' : null,
-    summary: `Complete 30-section guided unit on ${topicTitle} within ${roadmap.title}.`,
-    modes,
+    humanReviewedAt: humanReviewedBy ? '2026-12-08' : null,
+    summary: `Structured syllabus guide on ${topicTitle} within ${roadmap.title}.`,
     sections,
   };
 }

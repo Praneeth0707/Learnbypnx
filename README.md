@@ -1,20 +1,22 @@
-# Learnbypnx
+# LEARN BY PNX
 
-**Discover Skills. Master Knowledge. Build Your Future.**
+**From Absolute Zero to Complete Mastery.**
 
-Learnbypnx is a global learning, practice, examination, and career ecosystem designed with a calm editorial aesthetic, Level 0–9 mastery paths across 22 domains, interactive simulations, sandboxed code/SQL execution, and verified regional & global career blueprints.
+LEARN BY PNX is a global educational, skill-building, practice, examination, tool-learning, and verified career ecosystem built with Next.js (App Router), TypeScript, Tailwind CSS, Supabase, and an isolated FastAPI code judge. Designed with a calm editorial reading interface, it guides learners from absolute zero foundations to advanced professional mastery across 22 domains, 9 deep-tech & career tracks, and dedicated Tool & Academy centers.
 
 ---
 
 ## Core Architecture & Guardrails
 
-1. **Strict Factual Integrity:** Every company blueprint and competitive exam record stores and displays `verified_source` (official URL) and `verified_on` (date). Any unverified field explicitly displays `"Not yet verified"`.
-2. **Honest AI Labeling:** All AI-generated roadmaps, lessons, or explanations are tagged `"AI-generated, not yet human-reviewed"` until a Reviewer or Admin promotes them to `published` (`human_reviewed_by IS NOT NULL`) inside `/admin`.
-3. **Zero Untrusted Code on Next.js Server:**
-   - JavaScript executes inside an isolated browser Web Worker with timeout protection.
+1. **Continuous Textbook Chapters (No Mode Switching):** Every authored textbook chapter delivers one complete, seamless explanation from foundations to advanced trade-offs, with explained Mermaid diagrams, KaTeX math, runnable code blocks with Copy Code, comparison tables, worked examples, and exercises with expandable step-by-step solutions.
+2. **Honest Content Coverage & 8-Stage CMS Gate:** In `/admin`, un-authored syllabus topics remain honestly labeled `outline_ready` / `planned`, while authored chapters pass depth, worked-example, exercise-solution, and human-reviewer sign-off checks before `published`.
+3. **Strict Factual Integrity:** Every company blueprint and competitive exam record stores and displays `verified_source` (official URL) and `verified_on` (date). Any unverified field explicitly displays `"Not yet verified"`.
+4. **Honest AI Labeling:** Dynamically generated custom roadmaps and tutor guidance are tagged `"AI-generated, not yet human-reviewed"` until reviewed by a human Reviewer/Admin.
+5. **Zero Untrusted Code on Next.js Server:**
+   - JavaScript & TypeScript execute inside an isolated browser Web Worker with timeout protection.
    - SQLite runs directly in-browser via `sql.js` WebAssembly (`/wasm/sql-wasm.wasm`).
-   - Graded Python execution routes through `/api/judge` to the isolated FastAPI microservice (`services/code-judge/`) using Docker `--network none` and resource limits.
-4. **Guest-First Continuity:** Learners can explore lessons, save notes, complete practice drills, and take mock exams immediately via `localStorage`, merging seamlessly into Supabase upon Gmail sign-in.
+   - Python Pyodide runs in-browser with on-demand `numpy`, `pandas`, and `scikit-learn`.
+   - Graded Python, Java, C, C++, Go, and Rust execution routes through `/api/judge` to `services/code-judge/` using Docker `--network none` and resource limits.
 
 ---
 

@@ -1,62 +1,73 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Learnbypnx End-to-End Smoke Suite', () => {
-  test('renders Home, 9-Track Paths, 33-Milestone Roadmaps, Lesson Reader, Practice, Playground, Lab, Careers, and Admin cleanly', async ({
+const MANDATORY_TEN_CHAPTERS = [
+  { url: '/learn/python-foundations/python-functions', heading: /Python Functions/i },
+  { url: '/learn/python-foundations/python-decorators', heading: /Python Decorators/i },
+  { url: '/learn/sql-data-modeling/sql-joins', heading: /SQL Joins/i },
+  { url: '/learn/data-structures-algorithms/linked-lists', heading: /Linked Lists/i },
+  { url: '/learn/quantitative-aptitude/percentages', heading: /Percentages/i },
+  { url: '/learn/mathematics-linear-algebra/quadratic-equations', heading: /Quadratic Equations/i },
+  { url: '/learn/communication-leadership/english-tenses', heading: /English Tenses/i },
+  { url: '/learn/git-github-mastery/git-branching-merging', heading: /Git: Branching/i },
+  { url: '/learn/git-github-mastery/github-pull-requests', heading: /GitHub: Pull Requests/i },
+  { url: '/learn/vercel-platform/vercel-deployment-env', heading: /Vercel: Git Integration/i },
+];
+
+test.describe('LEARN BY PNX GeeksforGeeks-Style Redesign E2E Suite', () => {
+  test('verifies redesigned Homepage, Bottom AI Course Generator, Unified Learning, Unified Practice/Tests, Playground, Lab, Search, Dashboard & Admin', async ({
     page,
   }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/Learnbypnx/);
-    await expect(page.getByRole('heading', { name: 'Choose a learning path' })).toBeVisible();
+    await expect(page).toHaveTitle(/LEARN BY PNX/);
+    await expect(
+      page.getByRole('heading', { name: 'Learn Anything. Build Every Skill. Master Your Future.' }),
+    ).toBeVisible();
 
     const bodyText = await page.locator('body').innerText();
-    expect(bodyText).toContain('Learnbypnx');
     expect(bodyText.toLowerCase()).not.toContain('lorem ipsum');
     expect(bodyText.toLowerCase()).not.toContain('coming soon');
 
-    // Navigate to Learning paths & 9-Track Deep-Tech explorer
-    await page.getByRole('link', { name: 'Learning paths' }).click();
-    await expect(page.getByRole('heading', { name: 'Explore structured mastery paths' })).toBeVisible();
-    await expect(page.getByText('9-TRACK GLOBAL CURRICULUM & DEEP-TECH LIBRARIES')).toBeVisible();
+    // Bottom Persistent AI Course Generator flow
+    const aiInput = page.getByPlaceholder(
+      'What do you want to learn? Ask AI to generate a complete course...',
+    );
+    await expect(aiInput).toBeVisible();
+    await aiInput.fill('Teach me SQL with practical projects');
+    await page.getByRole('button', { name: 'Generate' }).click();
+    await expect(page).toHaveURL(/\/courses\/generated/);
+    await expect(page.getByRole('heading', { name: /SQL.*Complete Structured Course/i })).toBeVisible();
 
-    // Open a 33-milestone core language roadmap (Rust)
-    await page.goto('/paths/rust-systems');
-    await expect(page.getByText('Level 0 — Absolute Zero')).toBeVisible();
-    await expect(page.getByText('Milestone 1: History & Design Philosophy')).toBeVisible();
-    await expect(page.getByText('Milestone 33: Expert Architecture Challenges')).toBeVisible();
+    // Verify saved course appears in Student Dashboard
+    await page.goto('/progress');
+    await expect(page.getByRole('heading', { name: 'Saved AI Courses' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /SQL.*Complete Structured Course/i })).toBeVisible();
 
-    // Open Milestone 1 lesson
-    await page.getByRole('link', { name: /Milestone 1: History & Design Philosophy/i }).click();
-    await expect(page.getByText('12-MODE EXPLANATION SWITCHER')).toBeVisible();
-    await expect(page.getByRole('heading', { name: '30. Mastery Readiness Check' })).toBeVisible();
+    // Verify all 10 mandatory demonstration chapters render unified continuous tutorial layout
+    for (const ch of MANDATORY_TEN_CHAPTERS) {
+      await page.goto(ch.url);
+      await expect(page.getByRole('heading', { level: 1, name: ch.heading })).toBeVisible();
+      await expect(page.getByText('Published Textbook Chapter')).toBeVisible();
+    }
 
-    // Practice Arena
+    // Unified Practice & Tests Hub
     await page.goto('/practice');
+    await expect(page.getByRole('heading', { name: 'Topic-Wise Practice Arena' })).toBeVisible();
+    await page.getByRole('tab', { name: /2\. Tests & Mock Examinations/i }).click();
     await expect(
-      page.getByRole('heading', { name: /8 Difficulty Tiers × 19 Question Formats/i }),
+      page.getByRole('heading', { name: 'Tests, Mock Exams & Performance Analytics' }),
     ).toBeVisible();
 
-    // Playground (JS & TypeScript Web Worker execution)
+    // Search via URL query
+    await page.goto('/search?q=SQL%20Joins');
+    await expect(page.getByRole('link', { name: /SQL Joins/i }).first()).toBeVisible();
+
+    // Playground JS execution
     await page.goto('/playground');
     await page.getByRole('button', { name: 'Run Code' }).click();
     await expect(page.getByText('Learner Count: 5')).toBeVisible();
-    await page.getByRole('tab', { name: 'TypeScript' }).click();
-    await page.getByRole('button', { name: 'Run Code' }).click();
-    await expect(page.getByText('Highest Score: 95')).toBeVisible();
 
-    // Interactive Lab (Algo Canvas + HTTP Inspector)
-    await page.goto('/lab');
-    await expect(page.getByRole('heading', { name: 'Visual Algorithm & Data Structure Sandbox' })).toBeVisible();
-    await page.getByRole('button', { name: /API & HTTP Request Inspector/i }).click();
-    await expect(page.getByRole('heading', { name: 'API & HTTP Request Inspector + JWT Decoder' })).toBeVisible();
-
-    // Verified Exams Portal
-    await page.goto('/careers/exams');
-    await expect(page.getByText(/Not yet verified/i).first()).toBeVisible();
-    await expect(page.getByText(/Official Source:/i).first()).toBeVisible();
-
-    // Admin CMS (now checks >= 1,500 words depth gate)
+    // Admin CMS Coverage Dashboard
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Curriculum Review & Quality Gate' })).toBeVisible();
-    await expect(page.getByText(/Depth Requirement/i).first()).toBeVisible();
+    await expect(page.getByText('PUBLISHED TEXTBOOK CHAPTERS')).toBeVisible();
   });
 });

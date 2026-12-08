@@ -159,6 +159,9 @@ export const EXPANDED_TAXONOMY: TaxonomySkillEntry[] = [
   makeEntry('genai-rag-agents-safety', 'Hugging Face, Embeddings, RAG, LangChain, LlamaIndex, LoRA & AI Safety', 5, 'Generative AI & Agents', 'data-science-ai', 'green', { codeLanguage: 'python' }),
 
   // ===================== TRACK 6: CLOUD, DEPLOYMENT & DEVOPS =====================
+  makeEntry('git-github-mastery', 'Git & GitHub Mastery (Branching, Merging, PRs & Actions)', 6, 'Tool Learning Center', 'cloud-devops-linux', 'green'),
+  makeEntry('vercel-platform', 'Vercel Deployment, Previews, DNS & Environment Variables', 6, 'Tool Learning Center', 'cloud-devops-linux', 'blue'),
+  makeEntry('streamlit-platform', 'Streamlit Interactive Python Data & AI Apps', 6, 'Tool Learning Center', 'data-science-ai', 'sand', { codeLanguage: 'python' }),
   makeEntry('linux-cloud-ops', 'Linux Administration, SSH, DNS, HTTP/TCP, Firewalls & Nginx/Caddy', 6, 'Linux & Networking', 'cloud-devops-linux', 'sand'),
   makeEntry('docker-kubernetes-helm', 'Docker Multi-Stage Builds, Compose & Kubernetes/Helm', 6, 'Containers & K8s', 'cloud-devops-linux', 'blue'),
   makeEntry('cicd-terraform-ansible', 'Git, GitHub Actions, GitLab CI, Jenkins, Terraform & Ansible', 6, 'CI/CD & IaC', 'cloud-devops-linux', 'green'),

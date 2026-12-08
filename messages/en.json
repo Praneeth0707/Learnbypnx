@@ -1,12 +1,13 @@
 {
   "brand": {
-    "name": "Learnbypnx",
-    "tagline": "Discover Skills. Master Knowledge. Build Your Future.",
-    "eyebrow": "START WITH THE BASICS"
+    "name": "LEARN BY PNX",
+    "tagline": "From Absolute Zero to Complete Mastery.",
+    "eyebrow": "FROM ABSOLUTE ZERO TO COMPLETE MASTERY"
   },
   "nav": {
     "home": "Home",
-    "paths": "Learning paths",
+    "paths": "Explore Skills",
+    "tools": "Tools",
     "practice": "Practice",
     "careers": "Careers",
     "progress": "My progress",
@@ -15,11 +16,11 @@
     "guestMode": "Guest Mode"
   },
   "home": {
-    "heroTitle": "Choose a learning path",
-    "heroSubtitle": "Structured zero-to-mastery curricula across 22 global domains, interactive labs, verified career blueprints, and adaptive practice.",
-    "searchPlaceholder": "Search skills, lessons, career guides, or press Ctrl+K...",
+    "heroTitle": "Learn every skill from zero to mastery",
+    "heroSubtitle": "Textbook-grade chapters, visual diagrams, interactive coding & SQL labs, topic-wise practice, mock exams, and verified career blueprints.",
+    "searchPlaceholder": "Search skills, chapters, tools, exams, or press Ctrl+K...",
     "quickResume": "Pick up where you left off",
-    "exploreAll": "Explore all 22 domains",
+    "exploreAll": "Explore all domains & 9 tracks",
     "startLearning": "Start learning"
   },
   "labels": {
@@ -29,7 +30,7 @@
     "serviceNotConfigured": "Service not configured — see setup instructions",
     "verifiedSource": "Verified source",
     "verifiedOn": "Verified on",
-    "lessons": "lessons",
+    "lessons": "chapters",
     "learnThisFirst": "Learn this first",
     "iAlreadyKnowThis": "I already know this",
     "studyOnlyThis": "Study Only This"

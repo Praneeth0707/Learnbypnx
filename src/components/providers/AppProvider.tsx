@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import type { LearnerProgressState } from '@/lib/types';
+import type { ExamTopicBreakdown, GeneratedCourse, LearnerProgressState } from '@/lib/types';
 import {
   DEFAULT_LEARNER_STATE,
   loadLearnerState,
@@ -26,10 +26,22 @@ interface AppContextValue {
   messages: Messages;
   progress: LearnerProgressState;
   markLessonComplete: (skillSlug: string, lessonSlug: string) => void;
+  toggleBookmarkLesson: (skillSlug: string, lessonSlug: string) => void;
+  saveGeneratedCourse: (course: GeneratedCourse) => void;
+  toggleCourseTopicComplete: (courseId: string, topicId: string) => void;
+  deleteSavedCourse: (courseId: string) => void;
+  updateProfileGoal: (goal: NonNullable<LearnerProgressState['profileGoal']>) => void;
   overridePrerequisite: (skillSlug: string) => void;
   recordVisitedLesson: (skillSlug: string, lessonSlug: string, title: string) => void;
   recordPracticeAttempt: (tier: number, isCorrect: boolean) => void;
-  recordExamResult: (mode: string, title: string, score: number, total: number) => void;
+  recordExamResult: (
+    mode: string,
+    title: string,
+    score: number,
+    total: number,
+    durationSec?: number,
+    topicBreakdown?: ExamTopicBreakdown[],
+  ) => void;
   toggleCompanyChecklist: (companySlug: string, itemId: string) => void;
   saveProjectStep: (projectSlug: string, stepIndex: number, repoUrl?: string) => void;
   upsertNote: (note: LearnerProgressState['notes'][number]) => void;
@@ -134,6 +146,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const toggleBookmarkLesson = (skillSlug: string, lessonSlug: string) => {
+    const key = `${skillSlug}/${lessonSlug}`;
+    setProgress((prev) => ({
+      ...prev,
+      bookmarkedLessons: prev.bookmarkedLessons.includes(key)
+        ? prev.bookmarkedLessons.filter((k) => k !== key)
+        : [...prev.bookmarkedLessons, key],
+    }));
+  };
+
+  const saveGeneratedCourse = (course: GeneratedCourse) => {
+    setProgress((prev) => {
+      const exists = prev.savedCourses.some((c) => c.id === course.id);
+      const next = {
+        ...prev,
+        savedCourses: exists
+          ? prev.savedCourses.map((c) => (c.id === course.id ? course : c))
+          : [course, ...prev.savedCourses],
+      };
+      saveLearnerState(next);
+      return next;
+    });
+  };
+
+  const toggleCourseTopicComplete = (courseId: string, topicId: string) => {
+    setProgress((prev) => {
+      const next = {
+        ...prev,
+        savedCourses: prev.savedCourses.map((c) => {
+          if (c.id !== courseId) return c;
+          const done = c.completedTopics.includes(topicId);
+          return {
+            ...c,
+            completedTopics: done
+              ? c.completedTopics.filter((id) => id !== topicId)
+              : [...c.completedTopics, topicId],
+          };
+        }),
+      };
+      saveLearnerState(next);
+      return next;
+    });
+  };
+
+  const deleteSavedCourse = (courseId: string) => {
+    setProgress((prev) => {
+      const next = {
+        ...prev,
+        savedCourses: prev.savedCourses.filter((c) => c.id !== courseId),
+      };
+      saveLearnerState(next);
+      return next;
+    });
+  };
+
+  const updateProfileGoal = (goal: NonNullable<LearnerProgressState['profileGoal']>) => {
+    setProgress((prev) => ({
+      ...prev,
+      profileGoal: goal,
+    }));
+  };
+
   const overridePrerequisite = (skillSlug: string) => {
     setProgress((prev) => ({
       ...prev,
@@ -163,7 +237,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const recordExamResult = (mode: string, title: string, score: number, total: number) => {
+  const recordExamResult = (
+    mode: string,
+    title: string,
+    score: number,
+    total: number,
+    durationSec?: number,
+    topicBreakdown?: ExamTopicBreakdown[],
+  ) => {
     setProgress((prev) => ({
       ...prev,
       examHistory: [
@@ -173,6 +254,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           title,
           score,
           total,
+          durationSec,
+          topicBreakdown,
           completedAt: new Date().toISOString(),
         },
         ...prev.examHistory,
@@ -282,6 +365,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           messages: getMessages(locale),
           progress,
           markLessonComplete,
+          toggleBookmarkLesson,
+          saveGeneratedCourse,
+          toggleCourseTopicComplete,
+          deleteSavedCourse,
+          updateProfileGoal,
           overridePrerequisite,
           recordVisitedLesson,
           recordPracticeAttempt,

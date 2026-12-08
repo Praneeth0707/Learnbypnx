@@ -4,51 +4,13 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { useApp } from '@/components/providers/AppProvider';
-import { DOMAINS } from '@/data/domains';
-import { ALL_SKILL_ROADMAPS } from '@/data/curriculum';
-import { COMPANY_BLUEPRINTS, COMPETITIVE_EXAMS, CAREER_ROLE_GUIDES } from '@/data/careers';
+import { searchPlatformContent } from '@/lib/search';
 
 export function SearchDialog() {
   const { searchOpen, setSearchOpen } = useApp();
   const [query, setQuery] = useState('');
 
-  const items = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = [
-      ...DOMAINS.map((d) => ({
-        title: d.name,
-        subtitle: `Domain • ${d.category}`,
-        href: `/paths/${d.skills[0]}`,
-      })),
-      ...ALL_SKILL_ROADMAPS.map((s) => ({
-        title: s.title,
-        subtitle: `Skill Roadmap • ${s.totalLessons} lessons`,
-        href: `/paths/${s.slug}`,
-      })),
-      ...COMPANY_BLUEPRINTS.map((c) => ({
-        title: c.name,
-        subtitle: `Company Blueprint • ${c.industry}`,
-        href: `/careers/companies/${c.slug}`,
-      })),
-      ...COMPETITIVE_EXAMS.map((e) => ({
-        title: e.name,
-        subtitle: `Exam • ${e.conductingBody}`,
-        href: `/careers/exams`,
-      })),
-      ...CAREER_ROLE_GUIDES.map((r) => ({
-        title: r.title,
-        subtitle: `Role Guide • ${r.sector}`,
-        href: `/careers/roles/${r.slug}`,
-      })),
-    ];
-    if (!q) return all.slice(0, 8);
-    return all
-      .filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q),
-      )
-      .slice(0, 12);
-  }, [query]);
+  const items = useMemo(() => searchPlatformContent(query).slice(0, 12), [query]);
 
   if (!searchOpen) return null;
 
@@ -71,9 +33,16 @@ export function SearchDialog() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search 22 domains, skills, companies, TSPSC/UPSC exams, or roles..."
+            placeholder="Search textbook chapters, 85+ skills, tools, TSPSC/UPSC exams, or roles..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
           />
+          <Link
+            href="/search"
+            onClick={() => setSearchOpen(false)}
+            className="shrink-0 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)]"
+          >
+            Full Search
+          </Link>
           <button
             type="button"
             onClick={() => setSearchOpen(false)}
@@ -92,23 +61,27 @@ export function SearchDialog() {
                 onClick={() => setSearchOpen(false)}
                 className="font-medium text-[var(--accent)] underline"
               >
-                Learning paths
+                Explore Skills
               </Link>
               .
             </li>
           ) : (
-            items.map((item, idx) => (
-              <li key={`${item.href}-${idx}`}>
+            items.map((item) => (
+              <li key={item.id}>
                 <Link
                   href={item.href}
                   onClick={() => setSearchOpen(false)}
                   className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-[var(--bg-page)]"
                 >
-                  <div>
-                    <p className="text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{item.subtitle}</p>
+                  <div className="min-w-0 pr-3">
+                    <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                      {item.title}
+                    </p>
+                    <p className="truncate text-xs text-[var(--text-muted)]">
+                      {item.kind} • {item.snippet}
+                    </p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                 </Link>
               </li>
             ))

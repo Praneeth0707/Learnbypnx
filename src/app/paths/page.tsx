@@ -1,17 +1,29 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, PlusCircle, Search, Sparkles } from 'lucide-react';
 import { DOMAINS, DOMAIN_CATEGORIES } from '@/data/domains';
 import { EXPANDED_TAXONOMY, TRACK_METADATA } from '@/data/taxonomy';
 import { DomainIconTile } from '@/components/ui/LucideIcon';
 import type { SkillRoadmap } from '@/lib/types';
 
-export default function PathsDirectoryPage() {
+function PathsDirectoryContent() {
+  const searchParams = useSearchParams();
+  const trackParam = searchParams.get('track');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedTrack, setSelectedTrack] = useState<number>(1);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (trackParam !== null) {
+      const n = Number(trackParam);
+      if (!Number.isNaN(n) && n >= 0 && n <= 9) {
+        setSelectedTrack(n);
+      }
+    }
+  }, [trackParam]);
   const [customTopic, setCustomTopic] = useState('');
   const [customRoadmap, setCustomRoadmap] = useState<SkillRoadmap | null>(null);
   const [customNotice, setCustomNotice] = useState<string | null>(null);
@@ -283,5 +295,13 @@ export default function PathsDirectoryPage() {
         )}
       </section>
     </div>
+  );
+}
+
+export default function PathsDirectoryPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl p-12 text-sm">Loading tutorials directory...</div>}>
+      <PathsDirectoryContent />
+    </Suspense>
   );
 }

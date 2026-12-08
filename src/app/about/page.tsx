@@ -4,8 +4,8 @@ import { ShieldCheck, Sparkles, Compass } from 'lucide-react';
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <p className="eyebrow">ABOUT LEARNBYPNX</p>
-      <h1 className="headline-hero mt-2">Discover Skills. Master Knowledge. Build Your Future.</h1>
+      <p className="eyebrow">ABOUT LEARN BY PNX</p>
+      <h1 className="headline-hero mt-2">From Absolute Zero to Complete Mastery.</h1>
       <p className="mt-4 text-base leading-relaxed text-[var(--text-muted)]">
         Learnbypnx is built on a simple principle: anyone—whether starting after 7th grade, switching careers, preparing for Telangana state exams, learning electrical craft, or mastering software engineering—deserves calm, accurate, zero-to-mastery education without hype or fabricated claims.
       </p>

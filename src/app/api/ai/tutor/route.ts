@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALL_SKILL_ROADMAPS, getLessonData } from '@/data/curriculum';
+import { TEXTBOOK_CHAPTERS } from '@/data/chapters';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,14 +13,16 @@ export async function POST(req: NextRequest) {
     const skillSlug = body.skillSlug || 'python-foundations';
     const roadmap =
       ALL_SKILL_ROADMAPS.find((s) => s.slug === skillSlug) ?? ALL_SKILL_ROADMAPS[0];
-    const firstLesson = getLessonData(roadmap.slug, roadmap.levels[0].lessons[0].slug);
+    const authored = TEXTBOOK_CHAPTERS.find((c) => c.skillSlug === roadmap.slug);
+    const anchorLesson =
+      authored ?? getLessonData(roadmap.slug, roadmap.levels[0].lessons[0].slug);
 
     const verifiedFacts = [
-      `Skill Track: ${roadmap.title} (${roadmap.totalLessons} structured lessons across Levels 0–9).`,
-      firstLesson
-        ? `Human-reviewed anchor (${firstLesson.title}): ${firstLesson.modes.simple_intuition}`
+      `Skill Track: ${roadmap.title} (${roadmap.totalLessons} structured chapters across Levels 0–9).`,
+      anchorLesson
+        ? `Grounded curriculum anchor (${anchorLesson.title}): ${anchorLesson.sections[0]?.content ?? anchorLesson.summary}`
         : roadmap.summary,
-      'Factual Integrity Policy: Learnbypnx never fabricates exam dates, cutoffs, or salary bands.',
+      'Factual Integrity Policy: LEARN BY PNX never fabricates exam dates, cutoffs, or salary bands.',
     ];
 
     const hasLlm = Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!generatedGuidance) {
-      generatedGuidance = `Guided walkthrough for "${question}" in ${roadmap.title}: Start from the core invariant (${firstLesson?.modes.step_by_step ?? 'define inputs, apply rule, check boundary cases'}), test a minimal example by hand, and verify edge cases in the Playground or Practice Arena.`;
+      generatedGuidance = `Guided walkthrough for "${question}" in ${roadmap.title}: Start from the core foundation (${anchorLesson?.sections[1]?.content ?? 'define inputs, check preconditions, trace one small example step by step'}), then test boundary cases in the Playground or Practice Arena.`;
     }
 
     return NextResponse.json({

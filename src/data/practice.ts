@@ -34,14 +34,18 @@ export const QUESTION_FORMAT_LABELS: Record<QuestionFormat, string> = {
 };
 
 export const EXAM_MODES = [
-  { id: 'topic', name: 'Topic Drill', durationMin: 10, questionCount: 5, description: 'Focused check on one narrow concept.' },
-  { id: 'chapter', name: 'Chapter Check', durationMin: 15, questionCount: 8, description: 'Validates all units in a module.' },
-  { id: 'subject', name: 'Subject Assessment', durationMin: 25, questionCount: 12, description: 'Cross-level test for a full skill track.' },
-  { id: 'full-syllabus', name: 'Full-Syllabus Mock', durationMin: 45, questionCount: 18, description: 'Comprehensive multi-domain timed simulation.' },
+  { id: 'topic', name: 'Topic Test', durationMin: 10, questionCount: 5, description: 'Focused check on one narrow concept.' },
+  { id: 'chapter', name: 'Chapter Test', durationMin: 15, questionCount: 8, description: 'Validates all units in a module.' },
+  { id: 'subject', name: 'Subject Test', durationMin: 25, questionCount: 12, description: 'Cross-level test for a full skill track.' },
+  { id: 'foundation', name: 'Foundation Level Test', durationMin: 15, questionCount: 6, description: 'Tiers 1–2 recall and core comprehension.' },
+  { id: 'intermediate', name: 'Intermediate Level Test', durationMin: 20, questionCount: 8, description: 'Tiers 3–4 guided & multi-step analysis.' },
+  { id: 'advanced', name: 'Advanced Level Test', durationMin: 25, questionCount: 8, description: 'Tiers 5–6 debugging & trade-off optimization.' },
+  { id: 'expert', name: 'Expert Challenge Test', durationMin: 30, questionCount: 8, description: 'Tiers 7–8 synthesis, case studies & estimation.' },
+  { id: 'full-syllabus', name: 'Full-Syllabus Mock Exam', durationMin: 45, questionCount: 18, description: 'Comprehensive multi-domain timed simulation.' },
   { id: 'diagnostic', name: 'Diagnostic Placement', durationMin: 15, questionCount: 8, description: 'Finds your starting level from Level 0 to 9.' },
   { id: 'adaptive', name: 'Adaptive Progression', durationMin: 20, questionCount: 10, description: 'Difficulty adjusts dynamically after each response.' },
-  { id: 'company-style', name: 'Company-Style Screening', durationMin: 30, questionCount: 12, description: 'Aptitude + debugging + SQL + reasoning mix.' },
-  { id: 'government-style', name: 'Government / TSPSC-Style GS', durationMin: 30, questionCount: 12, description: 'Polity, reasoning, quantitative & data interpretation.' },
+  { id: 'company-style', name: 'Company Preparation Test', durationMin: 30, questionCount: 12, description: 'Aptitude + debugging + SQL + reasoning mix.' },
+  { id: 'government-style', name: 'Competitive / TSPSC Exam Practice', durationMin: 30, questionCount: 12, description: 'Polity, reasoning, quantitative & data interpretation.' },
 ] as const;
 
 export const PRACTICE_QUESTIONS: PracticeQuestion[] = [

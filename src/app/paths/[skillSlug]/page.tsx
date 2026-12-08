@@ -37,6 +37,8 @@ export default function SkillRoadmapPage() {
   }
 
   const allLessons = roadmap.levels.flatMap((l) => l.lessons);
+  const firstFeaturedLesson =
+    allLessons.find((l) => l.isFullTextbookChapter) ?? allLessons[0];
   const completedInSkill = allLessons.filter((l) =>
     progress.completedLessons.includes(`${roadmap.slug}/${l.slug}`),
   ).length;
@@ -78,6 +80,24 @@ export default function SkillRoadmapPage() {
 
         <h1 className="headline-hero mt-3">{roadmap.title}</h1>
         <p className="mt-3 max-w-2xl text-[var(--text-muted)]">{roadmap.summary}</p>
+
+        {firstFeaturedLesson && (
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href={`/learn/${roadmap.slug}/${firstFeaturedLesson.slug}`}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+            >
+              Start Tutorial: {firstFeaturedLesson.title}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/practice"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-page)] px-5 py-2 text-xs font-medium"
+            >
+              Topic Practice & Tests
+            </Link>
+          </div>
+        )}
 
         {/* Progress Bar */}
         <div className="mt-6">
@@ -173,9 +193,17 @@ export default function SkillRoadmapPage() {
                               <Clock className="h-3 w-3" />
                               {lesson.estimatedMinutes} min
                             </span>
-                            {lesson.status !== 'published' && (
+                            {lesson.isFullTextbookChapter ? (
+                              <span className="rounded bg-[#E6EFE9] px-1.5 py-0.5 text-[10px] font-medium text-[#2F4B3C] dark:bg-[#1F3227] dark:text-[#8FC0A4]">
+                                Full Tutorial
+                              </span>
+                            ) : roadmap.aiGenerated ? (
                               <span className="rounded bg-[#F2ECE1] px-1.5 py-0.5 text-[10px] text-[#6B5335] dark:bg-[#2E281F] dark:text-[#D4B78C]">
                                 AI-generated, not yet human-reviewed
+                              </span>
+                            ) : (
+                              <span className="rounded bg-[var(--bg-pill)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                                Syllabus Outline
                               </span>
                             )}
                           </div>

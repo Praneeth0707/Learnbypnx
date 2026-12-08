@@ -4,14 +4,15 @@ import { AppProvider } from '@/components/providers/AppProvider';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SearchDialog } from '@/components/layout/SearchDialog';
+import { BottomAiCourseBar } from '@/components/layout/BottomAiCourseBar';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Learnbypnx — Discover Skills. Master Knowledge. Build Your Future.',
-    template: '%s | Learnbypnx',
+    default: 'LEARN BY PNX — From Absolute Zero to Complete Mastery.',
+    template: '%s | LEARN BY PNX',
   },
   description:
-    'Learnbypnx is a global learning, practice, examination, and career ecosystem spanning 22 domains from Level 0 to Level 9.',
+    'LEARN BY PNX is a global educational, skill-building, practice, examination, tool-learning, and verified career ecosystem.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <Footer />
+          <BottomAiCourseBar />
         </AppProvider>
       </body>
     </html>
