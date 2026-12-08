@@ -1,6 +1,7 @@
 # LEARN BY PNX
 
 **From Absolute Zero to Complete Mastery.**
+Live: https://learnbypnx.vercel.app/
 
 LEARN BY PNX is a global educational, skill-building, practice, examination, tool-learning, and verified career ecosystem built with Next.js (App Router), TypeScript, Tailwind CSS, Supabase, and an isolated FastAPI code judge. Designed with a calm editorial reading interface, it guides learners from absolute zero foundations to advanced professional mastery across 22 domains, 9 deep-tech & career tracks, and dedicated Tool & Academy centers.
 
